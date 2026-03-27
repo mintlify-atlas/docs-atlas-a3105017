@@ -1,0 +1,253 @@
+---
+title: "Authentication"
+description: "Register a new account, log in to get a JWT, verify your email with OTP, and manage your password."
+---
+
+The ReadRealm API uses JSON Web Tokens (JWT) for authentication. After logging in, include the token in every request to a protected endpoint using the `Authorization: Bearer` header.
+
+<Note>
+All authentication endpoints are prefixed with `/auth`.
+</Note>
+
+## Register a new account
+
+`POST /auth/register`
+
+Creates a new user account. Returns a success message — no token is issued at registration.
+
+### Request body
+
+<ParamField body="username" type="string" required>
+  Display name for the account.
+</ParamField>
+
+<ParamField body="email" type="string" required>
+  A valid email address. Must be unique across all accounts.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Account password. Minimum 6 characters.
+</ParamField>
+
+<ParamField body="profilePicture" type="string">
+  URL or path to the user's profile picture. Optional.
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Confirmation message on success. Value: `"User registered successfully"`.
+</ResponseField>
+
+### Example
+
+```bash
+curl --request POST \
+  --url http://localhost:3000/auth/register \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "username": "jane",
+    "email": "jane@example.com",
+    "password": "secret123"
+  }'
+```
+
+---
+
+## Log in
+
+`POST /auth/login`
+
+Authenticates an existing user and returns a JWT access token and a refresh token.
+
+### Request body
+
+<ParamField body="email" type="string" required>
+  The account email address.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The account password. Minimum 6 characters.
+</ParamField>
+
+### Response
+
+<ResponseField name="accessToken" type="string">
+  JWT used to authenticate subsequent API requests. Expires after 1 hour.
+</ResponseField>
+
+<ResponseField name="refreshToken" type="string">
+  UUID token used to obtain a new access token. Valid for 3 days.
+</ResponseField>
+
+<ResponseField name="userId" type="string">
+  Unique identifier of the authenticated user.
+</ResponseField>
+
+### Example
+
+```bash
+curl --request POST \
+  --url http://localhost:3000/auth/login \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "email": "jane@example.com",
+    "password": "secret123"
+  }'
+```
+
+---
+
+## Use the token in requests
+
+Pass the `accessToken` from the login response in the `Authorization` header of every request to a protected endpoint.
+
+```bash
+curl --request GET \
+  --url http://localhost:3000/users/me \
+  --header 'Authorization: Bearer <your_access_token>'
+```
+
+<Warning>
+The access token expires after 1 hour. Requests made with an expired or missing token return `401 Unauthorized`.
+</Warning>
+
+---
+
+## Change password
+
+`PUT /auth/change-password`
+
+Updates the password for the currently authenticated user. Requires a valid JWT.
+
+### Request headers
+
+<ParamField header="Authorization" type="string" required>
+  `Bearer <your_access_token>`
+</ParamField>
+
+### Request body
+
+<ParamField body="oldPassword" type="string" required>
+  The user's current password.
+</ParamField>
+
+<ParamField body="newPassword" type="string" required>
+  The replacement password.
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Confirmation on success. Value: `"Password changed successfully"`.
+</ResponseField>
+
+### Example
+
+```bash
+curl --request PUT \
+  --url http://localhost:3000/auth/change-password \
+  --header 'Authorization: Bearer <your_access_token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "oldPassword": "secret123",
+    "newPassword": "newSecret456"
+  }'
+```
+
+---
+
+## Email verification
+
+ReadRealm uses a one-time password (OTP) flow to verify email addresses. The OTP is sent to the user's email inbox.
+
+<Steps>
+  <Step title="Request an OTP">
+    Call `POST /auth/generate-email` with the user's email address. The API sends an OTP to that address.
+
+    <ParamField body="email" type="string" required>
+      The email address to verify.
+    </ParamField>
+
+    ```bash
+    curl --request POST \
+      --url http://localhost:3000/auth/generate-email \
+      --header 'Content-Type: application/json' \
+      --data '{"email": "jane@example.com"}'
+    ```
+
+    **Response:**
+
+    <ResponseField name="message" type="string">
+      Value: `"OTP sent successfully"`.
+    </ResponseField>
+  </Step>
+
+  <Step title="Submit the OTP">
+    Call `POST /auth/verify-email` with the email address and the OTP from the inbox.
+
+    <ParamField body="email" type="string" required>
+      The email address being verified.
+    </ParamField>
+
+    <ParamField body="otp" type="string" required>
+      The one-time password received by email.
+    </ParamField>
+
+    ```bash
+    curl --request POST \
+      --url http://localhost:3000/auth/verify-email \
+      --header 'Content-Type: application/json' \
+      --data '{
+        "email": "jane@example.com",
+        "otp": "123456"
+      }'
+    ```
+
+    **Response:**
+
+    <ResponseField name="message" type="string">
+      Value: `"Email verified successfully"` on success. Returns `422 Unprocessable Entity` if the OTP is invalid or expired.
+    </ResponseField>
+  </Step>
+</Steps>
+
+---
+
+## Forgot password
+
+`POST /auth/forgot-password`
+
+Resets the password for an account identified by email address. No authentication token is required.
+
+<Note>
+Verify the user's email address before allowing a password reset to prevent unauthorized account takeover.
+</Note>
+
+### Request body
+
+<ParamField body="email" type="string" required>
+  The email address of the account to update.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The new password to set for the account.
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Confirmation on success. Value: `"Password changed successfully"`.
+</ResponseField>
+
+### Example
+
+```bash
+curl --request POST \
+  --url http://localhost:3000/auth/forgot-password \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "email": "jane@example.com",
+    "password": "brandNewPassword789"
+  }'
+```

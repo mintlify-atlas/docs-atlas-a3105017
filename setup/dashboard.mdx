@@ -1,0 +1,177 @@
+---
+title: "Admin Dashboard Setup"
+description: "Install and run the ReadRealm Flutter admin dashboard on web, Windows, or macOS."
+keywords: ["flutter", "dart", "dashboard", "admin", "web", "desktop", "setup"]
+---
+
+The admin dashboard is a Flutter application that runs on web (Chrome), Windows, and macOS. It provides a management interface for users, books, and library analytics.
+
+## Prerequisites
+
+- **Flutter SDK** 3.20+
+- **Dart SDK** 3.4+ (bundled with Flutter)
+
+Verify your Flutter installation:
+
+```bash
+flutter --version
+flutter doctor
+```
+
+`flutter doctor` will report any missing dependencies for your target platform.
+
+---
+
+## Setup
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/aliammari1/readrealm.git
+    cd readrealm
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    <Tabs>
+      <Tab title="Flutter">
+        ```bash
+        cd apps/dashboard
+        flutter pub get
+        ```
+      </Tab>
+      <Tab title="Task">
+        ```bash
+        task dashboard:install
+        ```
+      </Tab>
+    </Tabs>
+
+    This installs all packages listed in `apps/dashboard/pubspec.yaml`, including `provider`, `http`, `google_fonts`, `fl_chart`, `flutter_secure_storage`, and others.
+  </Step>
+
+  <Step title="Configure the API URL">
+    The dashboard connects to the ReadRealm backend. The base URL is set in `apps/dashboard/lib/providers/auth_provider.dart`:
+
+    ```dart title="apps/dashboard/lib/providers/auth_provider.dart"
+    final String _baseUrl = 'https://libraryapp-nest-back.vercel.app';
+    ```
+
+    To connect to a local API server, update `_baseUrl` to point to your machine:
+
+    ```dart
+    final String _baseUrl = 'http://localhost:3000';
+    ```
+
+    The book service URL is configured separately in `apps/dashboard/lib/services/book_service.dart`:
+
+    ```dart title="apps/dashboard/lib/services/book_service.dart"
+    static const String baseUrl = 'http://localhost:3000/book';
+    ```
+  </Step>
+
+  <Step title="Run the dashboard">
+    Choose a target platform:
+
+    <Tabs>
+      <Tab title="Web (Chrome)">
+        ```bash
+        cd apps/dashboard
+        flutter run -d chrome
+        ```
+
+        Task equivalent:
+        ```bash
+        task dashboard:run
+        ```
+      </Tab>
+      <Tab title="macOS">
+        ```bash
+        cd apps/dashboard
+        flutter run -d macos
+        ```
+
+        Task equivalent:
+        ```bash
+        task dashboard:run:macos
+        ```
+      </Tab>
+      <Tab title="Windows">
+        ```bash
+        cd apps/dashboard
+        flutter run -d windows
+        ```
+
+        Task equivalent:
+        ```bash
+        task dashboard:run:windows
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+</Steps>
+
+---
+
+## Build for production
+
+<Tabs>
+  <Tab title="Web">
+    ```bash
+    cd apps/dashboard
+    flutter build web
+    ```
+
+    Task equivalent:
+    ```bash
+    task dashboard:build:web
+    ```
+
+    The output is placed in `apps/dashboard/build/web/`. Deploy the contents of this directory to any static web host.
+  </Tab>
+  <Tab title="Windows">
+    ```bash
+    cd apps/dashboard
+    flutter build windows
+    ```
+
+    Task equivalent:
+    ```bash
+    task dashboard:build:windows
+    ```
+
+    The compiled executable is output to `apps/dashboard/build/windows/runner/Release/`.
+  </Tab>
+</Tabs>
+
+---
+
+## Run tests
+
+```bash
+cd apps/dashboard
+flutter test
+```
+
+Task equivalent:
+
+```bash
+task dashboard:test
+```
+
+---
+
+## Troubleshooting
+
+**`flutter doctor` reports missing dependencies**
+
+Run `flutter doctor` and follow its instructions for your target platform. For web, no additional setup is required beyond the Flutter SDK. For desktop builds, you may need to install platform-specific toolchains (Visual Studio Build Tools on Windows, Xcode on macOS).
+
+**Clean and reinstall after dependency errors**
+
+```bash
+cd apps/dashboard
+flutter clean
+flutter pub get
+flutter run
+```

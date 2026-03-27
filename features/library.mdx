@@ -1,0 +1,176 @@
+---
+title: "Library management"
+description: "Browse, search, bookmark, and review books across your entire ReadRealm library. Your reading lists and progress stay in sync on Android, iOS, and the web."
+keywords: ["library", "books", "search", "bookmarks", "reviews", "genre", "recommendations", "sync"]
+---
+
+The ReadRealm library gives you access to a large catalog of books sourced from Open Library and Project Gutenberg. You can search by keyword, browse by genre, save books to your reading list, and leave reviews — all of which stay in sync across every device you use.
+
+<CardGroup cols={2}>
+  <Card title="Search" icon="magnifying-glass" href="/features/library#searching-for-books">
+    Find books by title or author across the Open Library catalog.
+  </Card>
+  <Card title="Browse by genre" icon="list" href="/features/library#browsing-by-genre">
+    Explore curated shelves of books organized by subject.
+  </Card>
+  <Card title="Bookmarks" icon="bookmark" href="/features/library#bookmarks">
+    Save books to your personal reading list with one tap.
+  </Card>
+  <Card title="Reviews" icon="star" href="/features/library#reviews">
+    Rate books from 1–5 stars and write a comment.
+  </Card>
+</CardGroup>
+
+## Searching for books
+
+Use the search endpoint to find books by any keyword — title, author name, or topic. Results come directly from the Open Library catalog and include the cover image, author, publication year, and page count.
+
+```bash
+GET /book/search?q={query}
+```
+
+**Example — search for "Moby Dick":**
+
+```bash
+curl "http://localhost:3000/book/search?q=moby+dick"
+```
+
+```json
+[
+  {
+    "title": "Moby Dick",
+    "author": "Herman Melville",
+    "publicationDate": 1851,
+    "numOfPages": 654,
+    "coverImage": "https://covers.openlibrary.org/b/id/8231856-M.jpg"
+  }
+]
+```
+
+Search returns up to 12 results by default.
+
+## Browsing by genre
+
+Browse books organized by subject using the genre endpoint. Results stream to your client as they are fetched, so the first books appear immediately without waiting for the full page to load.
+
+```bash
+GET /book/genre/{genre}?offset=0&limit=10
+```
+
+| Parameter | Type | Default | Max | Description |
+|-----------|------|---------|-----|-------------|
+| `genre` | string | — | — | Subject name, e.g. `science-fiction` |
+| `offset` | number | `0` | — | Pagination offset |
+| `limit` | number | `10` | `50` | Number of results per page |
+
+<Note>
+Passing `all` as the genre returns no results. Use a specific subject name such as `mystery`, `romance`, or `history`.
+</Note>
+
+Results are cached for 15 minutes, so repeated requests for the same genre are fast.
+
+## Bookmarks
+
+Bookmark any book to add it to your personal reading list. Bookmarking the same book a second time removes it — the endpoint works as a toggle.
+
+```bash
+PUT /book/bookmark
+```
+
+**Request body:**
+
+```json
+{
+  "userId": "user_abc123",
+  "book": {
+    "id": 12345,
+    "title": "Moby Dick",
+    "author": "Herman Melville",
+    "publicationDate": 1851,
+    "numOfPages": 654,
+    "coverImage": "https://covers.openlibrary.org/b/id/8231856-M.jpg",
+    "genre": "Fiction"
+  }
+}
+```
+
+If the book does not yet exist in the ReadRealm catalog, it is created automatically before the bookmark is saved.
+
+**Retrieve your bookmarked books:**
+
+```bash
+GET /book/bookmarks/{userId}
+```
+
+This returns the full list of books the user has bookmarked.
+
+### Cross-platform sync
+
+Bookmarks are stored centrally and associated with your user ID, so they are immediately available on every device — Android, iOS, and the web — without any manual sync step.
+
+<Tip>
+Your bookmarks appear the same whether you open ReadRealm on your phone at home or on a desktop at work.
+</Tip>
+
+## Reviews
+
+Leave a rating and comment on any book in the catalog. Ratings are on a 1–5 scale. Each review is also analyzed for sentiment automatically — positive, negative, or neutral — so you can see the general mood of reader reactions at a glance.
+
+**Submit a review:**
+
+```bash
+POST /book/reviews/{bookId}
+```
+
+**Request body:**
+
+```json
+{
+  "userId": "user_abc123",
+  "bookId": 12345,
+  "rating": 4,
+  "comment": "A gripping read that keeps you hooked until the final page."
+}
+```
+
+**Get reviews for a book:**
+
+```bash
+GET /book/reviews/{bookId}
+```
+
+**Get all reviews you have written:**
+
+```bash
+GET /book/user-reviews/{userId}
+```
+
+User reviews include an `emotion` field (`positive`, `negative`, or `neutral`) derived from sentiment analysis of your comment text.
+
+## Typical workflow
+
+<Steps>
+  <Step title="Search or browse">
+    Use **search** to find a specific book by title or author, or open a **genre shelf** to explore books by subject.
+  </Step>
+  <Step title="View book details">
+    Open a book to see its cover, description, author, publication year, and reader reviews.
+
+    ```bash
+    GET /book/details/{id}
+    ```
+  </Step>
+  <Step title="Bookmark the book">
+    Tap the bookmark icon to save the book to your reading list. The book is instantly available from the bookmarks section on all your devices.
+  </Step>
+  <Step title="Read the book">
+    Open the EPUB reader to start reading. See [EPUB reading](/features/epub-reading) for details on the reading experience.
+  </Step>
+  <Step title="Leave a review">
+    After reading, submit a rating and comment. Your review contributes to the book's average rating shown to all readers.
+  </Step>
+</Steps>
+
+## AI-powered recommendations
+
+When you open a book's detail page, ReadRealm uses Google Generative AI (Gemini) to generate a summary of the book's content. This summary gives you a quick five-line overview before you decide to read it. See [AI-powered insights](/features/ai-insights) for more.

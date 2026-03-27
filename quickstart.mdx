@@ -1,80 +1,244 @@
 ---
 title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+description: "Get ReadRealm running in minutes with step-by-step setup instructions."
 ---
 
-## Get started in three steps
+Get ReadRealm up and running in minutes. The backend API must be running before the mobile apps and admin dashboard can connect to it.
 
-Get your documentation site running locally and make your first customization.
+## Prerequisites
 
-### Step 1: Set up your local environment
+<Tabs>
+  <Tab title="Backend (API)">
+    - **Node.js** 20+
+    - **MongoDB** 5+ (local install or Docker)
+    - **npm** or **pnpm** (comes with Node.js)
+
+    <Tip>
+      If you don't have MongoDB installed locally, use Docker to start it: `docker-compose up -d mongodb`
+    </Tip>
+  </Tab>
+  <Tab title="Android">
+    - **Android SDK** 24+ (API level 24 = Android 7.0)
+    - **Gradle** 8+
+    - **Kotlin** 1.9+
+    - Android Studio (recommended) or any IDE with Android support
+  </Tab>
+  <Tab title="iOS">
+    - **Xcode** 15+ (macOS only)
+    - **CocoaPods** (dependency manager)
+
+    <Warning>
+      iOS development requires macOS. You cannot build the iOS client on Windows or Linux.
+    </Warning>
+  </Tab>
+  <Tab title="Admin Dashboard">
+    - **Flutter SDK** 3.20+
+    - **Dart SDK** 3.4+
+
+    Install Flutter from [flutter.dev](https://flutter.dev/docs/get-started/install).
+  </Tab>
+</Tabs>
+
+## 30-second setup
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/aliammari1/readrealm.git
+    cd readrealm
+    ```
+  </Step>
+  <Step title="Install all dependencies">
+    Using Task (recommended):
+    ```bash
+    task setup
+    ```
+
+    Or manually:
+    ```bash
+    cd apps/api && npm ci && cd ../..
+    cd apps/dashboard && flutter pub get && cd ../..
+    ```
+  </Step>
+  <Step title="Configure environment variables">
+    ```bash
+    cp apps/api/.env.example apps/api/.env
+    ```
+
+    Then edit `apps/api/.env` with your values. The minimum required variables are:
+
+    ```bash apps/api/.env
+    MONGO_URL=mongodb://localhost:27017/readrealm
+    JWT_SECRET=your_jwt_secret_key_min_32_characters_long
+    GEMINI_API_KEY=your_google_ai_api_key
+    AZURE_API_TTS_KEY=your_azure_tts_key
+    AZURE_API_TTS_ENDPOINT=https://your-region.openai.azure.com/
+    ```
+
+    See the [Environment Configuration](/setup/environment) guide for all available variables.
+  </Step>
+  <Step title="Start the backend">
+    ```bash
+    task api:dev
+    ```
+
+    Or manually:
+    ```bash
+    cd apps/api && npm run start:dev
+    ```
+
+    The API server starts at `http://localhost:3000`.
+
+    <Warning>
+      MongoDB must be running before you start the API. If you see a connection error, start MongoDB first or use `task docker:up` to run MongoDB in Docker.
+    </Warning>
+  </Step>
+  <Step title="Start the admin dashboard (optional)">
+    In a new terminal:
+    ```bash
+    task dashboard:run
+    ```
+
+    Or manually:
+    ```bash
+    cd apps/dashboard && flutter run -d chrome
+    ```
+  </Step>
+</Steps>
+
+## Run applications
+
+| Layer | App | Command | Purpose |
+|-------|-----|---------|---------|
+| **Backend** | API | `task api:dev` | Core server at `http://localhost:3000` |
+| **Client** | Android | `task android:build` | Build debug APK |
+| **Client** | iOS | Open `apps/ios/Runner.xcworkspace` in Xcode | Build in Xcode |
+| **Admin** | Dashboard | `task dashboard:run` | Admin dashboard (web/desktop) |
+
+## Task command reference
+
+<Tabs>
+  <Tab title="Backend">
+    ```bash
+    task api:dev          # Start development server (hot reload)
+    task api:build        # Build for production
+    task api:test         # Run unit tests
+    task api:test:e2e     # Run end-to-end tests
+    ```
+  </Tab>
+  <Tab title="Android">
+    ```bash
+    task android:build    # Build debug APK
+    task android:test     # Run unit tests
+    ```
+  </Tab>
+  <Tab title="iOS">
+    ```bash
+    task ios:build        # Build for iOS
+    task ios:test         # Run unit tests
+    ```
+  </Tab>
+  <Tab title="Dashboard">
+    ```bash
+    task dashboard:run    # Run on Chrome (web)
+    task dashboard:test   # Run tests
+    task dashboard:build:web  # Build for production
+    ```
+  </Tab>
+  <Tab title="Docker">
+    ```bash
+    task docker:up        # Start API + MongoDB in Docker
+    task docker:down      # Stop services
+    ```
+  </Tab>
+  <Tab title="All">
+    ```bash
+    task test             # Run all tests
+    task lint             # Run all linters
+    task format           # Format all code
+    ```
+  </Tab>
+</Tabs>
+
+## Troubleshooting
 
 <AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
+  <Accordion title='"Command not found: task"'>
+    Install the [Task](https://taskfile.dev) CLI:
+
+    ```bash
+    # macOS
+    brew install go-task/tap/go-task
+
+    # Linux
+    sh -c "$(curl --location https://taskfile.dev/install.sh)" -- -d -b ~/.local/bin
+
+    # Windows (via Scoop)
+    scoop install task
+    ```
+
+    Alternatively, run commands manually without Task:
+    ```bash
+    cd apps/api && npm run start:dev
+    cd apps/dashboard && flutter run -d chrome
+    ```
   </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
+  <Accordion title="MongoDB connection error">
+    If the API fails to start with a MongoDB connection error:
+
+    ```bash
+    # Check if MongoDB is running locally
+    mongosh localhost:27017
+
+    # Or start MongoDB via Docker
+    docker-compose up -d mongodb
+
+    # Check MongoDB logs
+    docker-compose logs -f mongodb
+    ```
+
+    Make sure `MONGO_URL` in your `apps/api/.env` matches where MongoDB is running.
+  </Accordion>
+  <Accordion title="Port 3000 already in use">
+    ```bash
+    # Find what's using port 3000
+    lsof -i :3000
+
+    # Kill the process
+    kill -9 <PID>
+
+    # Or start the API on a different port
+    PORT=3001 npm run start:dev
+    ```
+  </Accordion>
+  <Accordion title="Flutter issues">
+    ```bash
+    # Check Flutter installation
+    flutter doctor
+
+    # Clean and reinstall dependencies
+    flutter clean
+    flutter pub get
+
+    # Run again
+    flutter run -d chrome
+    ```
   </Accordion>
 </AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Environment Configuration" icon="gear" href="/setup/environment">
+    Configure all API keys and service integrations.
+  </Card>
+  <Card title="Docker Deployment" icon="docker" href="/setup/docker">
+    Run the full stack with Docker Compose.
+  </Card>
+  <Card title="Architecture" icon="sitemap" href="/architecture">
+    Understand how all the components connect.
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Explore the REST API and WebSocket interface.
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

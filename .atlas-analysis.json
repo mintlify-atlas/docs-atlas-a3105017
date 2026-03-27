@@ -1,0 +1,119 @@
+{
+  "projectType": "saas",
+  "projectName": "ReadRealm",
+  "projectDescription": "An intelligent, collaborative digital library platform with AI-powered insights, real-time chat, and native mobile apps for Android and iOS.",
+  "theme": "almond",
+  "primaryColor": "#8B5E3C",
+  "lightColor": "#F5EDE4",
+  "darkColor": "#3B2314",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "architecture"
+            ]
+          },
+          {
+            "group": "Setup & Configuration",
+            "pages": [
+              "setup/environment",
+              "setup/docker",
+              "setup/android",
+              "setup/ios",
+              "setup/dashboard"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/library",
+              "features/epub-reading",
+              "features/real-time-chat",
+              "features/ai-insights",
+              "features/voice"
+            ]
+          },
+          {
+            "group": "Contributing",
+            "pages": [
+              "contributing/guide",
+              "contributing/development-workflow",
+              "contributing/testing"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api/overview",
+              "api/authentication"
+            ]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api/books",
+              "api/users",
+              "api/chat",
+              "api/speech"
+            ]
+          },
+          {
+            "group": "Real-time",
+            "pages": [
+              "api/websockets"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "AI-powered book summaries and recommendations via Google Generative AI and HuggingFace",
+    "Real-time collaborative chat rooms per book using Socket.IO",
+    "Native Android (Kotlin + Jetpack Compose) and iOS (Swift) client apps",
+    "Full EPUB support with professional e-book rendering",
+    "Text-to-speech and speech-to-text via Azure Cognitive Services",
+    "Cross-platform admin dashboard built with Flutter",
+    "JWT-based authentication with email verification and OTP",
+    "Automatic cross-platform reading progress sync"
+  ],
+  "publicApiSurface": [
+    "POST /auth/register",
+    "POST /auth/login",
+    "PUT /auth/change-password",
+    "POST /auth/verify-email",
+    "POST /auth/forgot-password",
+    "GET /book",
+    "POST /book",
+    "GET /book/search",
+    "GET /book/:id",
+    "GET /book/summary/:title",
+    "GET /book/genre/:genre",
+    "GET /book/tts/stream/:title",
+    "PUT /book/bookmark",
+    "GET /book/bookmarks/:userId",
+    "POST /book/reviews/:id",
+    "GET /book/reviews/:id",
+    "GET /user",
+    "POST /user",
+    "GET /user/:email",
+    "PUT /user/:id",
+    "DELETE /user/:id",
+    "WebSocket: joinRoom",
+    "WebSocket: leaveRoom",
+    "WebSocket: chatMessage",
+    "WebSocket: previousMessages",
+    "WebSocket: newMessage"
+  ]
+}

@@ -1,0 +1,212 @@
+---
+title: 'Users'
+description: 'Create and manage ReadRealm user accounts. Look up users by email or ID, update profile details, and delete accounts.'
+keywords: ['users', 'accounts', 'profile', 'authentication', 'registration']
+---
+
+The Users API manages reader accounts. It handles registration, profile retrieval, and account updates. User IDs returned from these endpoints are referenced throughout the Books and Chat APIs for bookmarks, reviews, and messages.
+
+## Endpoint summary
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `POST` | `/user` | Create a new user account |
+| `GET` | `/user` | List all users |
+| `GET` | `/user/:email` | Find a user by email address |
+| `GET` | `/user/userId/:id` | Find a user by ID |
+| `GET` | `/user/profile/:id` | Get a user's profile |
+| `PUT` | `/user/:id` | Update a user account |
+| `DELETE` | `/user/:id` | Delete a user account |
+
+---
+
+## POST /user
+
+Registers a new user account.
+
+<Warning>
+  Passwords are stored as provided. Implement hashing at the application layer before sending to this endpoint.
+</Warning>
+
+### Request body
+
+<ParamField body="username" type="string" required>
+  Display name for the user.
+</ParamField>
+
+<ParamField body="email" type="string" required>
+  Email address. Must be a valid email format.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Account password. Maximum 100 characters.
+</ParamField>
+
+<ParamField body="profilePicture" type="string">
+  URL or base64-encoded image for the user's avatar. Optional.
+</ParamField>
+
+```bash
+curl -X POST http://localhost:3000/user \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "username": "alice",
+    "email": "alice@example.com",
+    "password": "s3cure-passw0rd"
+  }'
+```
+
+### Response
+
+<ResponseField name="_id" type="string">MongoDB document ID assigned to the new user.</ResponseField>
+<ResponseField name="username" type="string">Display name.</ResponseField>
+<ResponseField name="email" type="string">Email address.</ResponseField>
+<ResponseField name="profilePicture" type="string">Profile picture URL, if provided.</ResponseField>
+<ResponseField name="role" type="string">User role. Defaults to `"user"`.</ResponseField>
+<ResponseField name="emailVerifiedAt" type="string">Timestamp of email verification. `null` until verified.</ResponseField>
+
+---
+
+## GET /user
+
+Returns all registered users.
+
+```bash
+curl http://localhost:3000/user
+```
+
+### Response
+
+Array of user objects. Each object contains the fields described in the [POST /user response](#post-user) section.
+
+---
+
+## GET /user/:email
+
+Looks up a single user by their email address.
+
+<Note>
+  The `:email` segment must be URL-encoded (e.g. `alice%40example.com`).
+</Note>
+
+### Path parameters
+
+<ParamField path="email" type="string" required>
+  URL-encoded email address of the user.
+</ParamField>
+
+```bash
+curl 'http://localhost:3000/user/alice%40example.com'
+```
+
+### Response
+
+A single user object, or `404` if no user with that email exists.
+
+---
+
+## GET /user/userId/:id
+
+Looks up a single user by their MongoDB document ID.
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  MongoDB `_id` string of the user.
+</ParamField>
+
+```bash
+curl http://localhost:3000/user/userId/64a1f3c2e4b0a1234567890a
+```
+
+### Response
+
+A single user object, or `404` if no user with that ID exists.
+
+---
+
+## GET /user/profile/:id
+
+Retrieves the public profile for a user by ID. Internally equivalent to `GET /user/userId/:id` — both resolve using `findById`.
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  MongoDB `_id` string of the user.
+</ParamField>
+
+```bash
+curl http://localhost:3000/user/profile/64a1f3c2e4b0a1234567890a
+```
+
+### Response
+
+A single user object.
+
+---
+
+## PUT /user/:id
+
+Replaces user fields with the provided values. Unspecified fields retain their current values (partial update via `PartialType`).
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  MongoDB `_id` string of the user to update.
+</ParamField>
+
+### Request body
+
+All fields are optional:
+
+<ParamField body="username" type="string">New display name.</ParamField>
+<ParamField body="email" type="string">New email address. Must be a valid email format.</ParamField>
+<ParamField body="password" type="string">New password. Maximum 100 characters.</ParamField>
+<ParamField body="profilePicture" type="string">New profile picture URL or base64 image.</ParamField>
+
+```bash
+curl -X PUT http://localhost:3000/user/64a1f3c2e4b0a1234567890a \
+  -H 'Content-Type: application/json' \
+  -d '{"username": "alice_reads"}'
+```
+
+### Response
+
+The updated user object.
+
+---
+
+## DELETE /user/:id
+
+Permanently deletes a user account.
+
+<Warning>
+  This operation is irreversible. Bookmarks and reviews authored by this user are not automatically removed.
+</Warning>
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  MongoDB `_id` string of the user to delete.
+</ParamField>
+
+```bash
+curl -X DELETE http://localhost:3000/user/64a1f3c2e4b0a1234567890a
+```
+
+### Response
+
+The deleted user document.
+
+---
+
+## User object reference
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `username` | `string` | Yes | Display name |
+| `email` | `string` | Yes | Email address |
+| `password` | `string` | Yes | Hashed password (max 100 chars) |
+| `profilePicture` | `string` | No | Avatar URL or base64 image (max 1000 chars) |
+| `role` | `string` | Yes | Account role; defaults to `"user"` |
+| `emailVerifiedAt` | `Date` | No | Timestamp of email verification |

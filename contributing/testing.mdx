@@ -1,0 +1,190 @@
+---
+title: "Testing"
+description: "How to run unit tests, E2E tests, and coverage reports across all ReadRealm apps — backend, dashboard, Android, and iOS."
+keywords: ["testing", "unit tests", "E2E", "coverage", "Jest", "Flutter", "Gradle", "xcodebuild"]
+---
+
+ReadRealm uses Jest for the NestJS backend, Flutter's built-in test runner for the admin dashboard, Gradle for Android, and `xcodebuild` for iOS. This page covers how to run all of them.
+
+## Run all tests
+
+To run the full test suite (backend + dashboard) in a single command:
+
+```bash
+task test
+```
+
+This runs `task api:test` followed by `task dashboard:test`.
+
+## Backend testing
+
+The backend uses [Jest](https://jestjs.io/) configured in `apps/api/package.json`. Unit test files live in `apps/api/src/` and match the pattern `**/*.spec.ts`. E2E tests are in `apps/api/test/`.
+
+<Tabs>
+  <Tab title="Unit tests">
+    ```bash
+    cd apps/api
+    npm run test
+    ```
+
+    Or via the Taskfile:
+
+    ```bash
+    task api:test
+    ```
+  </Tab>
+  <Tab title="E2E tests">
+    ```bash
+    cd apps/api
+    npm run test:e2e
+    ```
+
+    Or via the Taskfile:
+
+    ```bash
+    task api:test:e2e
+    # (also available as: task test:e2e)
+    ```
+
+    E2E tests run against a dedicated Jest config at `apps/api/test/jest-e2e.json`.
+  </Tab>
+  <Tab title="Coverage">
+    ```bash
+    cd apps/api
+    npm run test:cov
+    ```
+
+    Coverage output is written to `apps/api/coverage/`. The Jest config collects coverage from all `**/*.(t|j)s` files under `src/`.
+  </Tab>
+  <Tab title="Watch mode">
+    ```bash
+    cd apps/api
+    npm run test:watch
+    ```
+
+    Reruns affected tests automatically as files change. Useful during active development.
+  </Tab>
+</Tabs>
+
+<Note>
+  Aim for greater than 80% coverage on new backend code. Coverage reports are available in `apps/api/coverage/` after running `npm run test:cov`.
+</Note>
+
+## Dashboard testing
+
+The admin dashboard uses Flutter's built-in test runner.
+
+<Tabs>
+  <Tab title="All tests">
+    ```bash
+    cd apps/dashboard
+    flutter test
+    ```
+
+    Or via the Taskfile:
+
+    ```bash
+    task dashboard:test
+    ```
+  </Tab>
+  <Tab title="Single test file">
+    ```bash
+    cd apps/dashboard
+    flutter test test/path/to/test.dart
+    ```
+  </Tab>
+  <Tab title="Coverage">
+    ```bash
+    cd apps/dashboard
+    flutter test --coverage
+    ```
+
+    Coverage data is written to `apps/dashboard/coverage/lcov.info`.
+  </Tab>
+</Tabs>
+
+## Android testing
+
+Android unit tests run via Gradle.
+
+```bash
+cd apps/android
+./gradlew test
+```
+
+Or via the Taskfile:
+
+```bash
+task android:test
+```
+
+## iOS testing
+
+iOS tests run via `xcodebuild`.
+
+```bash
+cd apps/ios
+xcodebuild test -workspace Runner.xcworkspace -scheme Runner
+```
+
+Or via the Taskfile:
+
+```bash
+task ios:test
+```
+
+## Test structure overview
+
+The NestJS backend co-locates spec files next to their source files, following NestJS conventions:
+
+```text
+apps/api/src/
+├── app.controller.spec.ts
+├── auth/
+│   ├── auth.controller.spec.ts
+│   └── auth.service.spec.ts
+├── book/
+│   ├── book.controller.spec.ts
+│   └── book.service.spec.ts
+└── ...
+
+apps/api/test/
+└── jest-e2e.json          # E2E Jest configuration
+```
+
+Each module has spec files for both the controller and the service.
+
+## Tips for writing good tests
+
+<AccordionGroup>
+  <Accordion title="Backend (NestJS / Jest)">
+    - Use `@nestjs/testing` to create isolated test modules with `Test.createTestingModule()`.
+    - Mock external dependencies (MongoDB, third-party APIs) rather than calling them in unit tests.
+    - Use descriptive `describe` and `it` blocks so failures are easy to locate.
+    - Keep unit tests fast — reserve real database connections for E2E tests.
+    - Write at least one test for each controller endpoint and service method.
+  </Accordion>
+
+  <Accordion title="Dashboard (Flutter)">
+    - Use Flutter's `testWidgets` for widget tests and `test` for pure Dart unit tests.
+    - Use `Provider` overrides or mocks to isolate business logic from the widget under test.
+    - Use `flutter test --coverage` regularly to identify untested branches.
+    - Write widget tests for all new UI components.
+  </Accordion>
+
+  <Accordion title="Android (Kotlin / Gradle)">
+    - Use JUnit 4 or JUnit 5 for unit tests.
+    - Mock API responses with a test double rather than hitting a live server.
+    - Test on API level 24 and above to match the supported range.
+  </Accordion>
+
+  <Accordion title="iOS (Swift / Xcode)">
+    - Use XCTest for unit and UI tests.
+    - Test across different device sizes using Xcode simulators.
+    - Handle async operations with `XCTestExpectation` or Swift concurrency helpers.
+  </Accordion>
+</AccordionGroup>
+
+<Tip>
+  Run `task lint` and `task format` before committing. Clean, consistently formatted code reduces noise in test output and code review.
+</Tip>

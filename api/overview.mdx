@@ -1,0 +1,77 @@
+---
+title: "API Overview"
+description: "Learn how to make requests to the ReadRealm REST API, including base URL, authentication, request format, and available resource groups."
+---
+
+The ReadRealm API is a RESTful HTTP API. All request and response bodies use JSON. It is the single backend for all ReadRealm clients — Android, iOS, and the Flutter admin dashboard.
+
+## Base URL
+
+```
+http://localhost:3000
+```
+
+The server listens on port `3000` by default. You can change this with the `PORT` environment variable.
+
+## Request format
+
+Set the `Content-Type` header to `application/json` for all requests that include a body.
+
+```bash
+curl --request POST \
+  --url http://localhost:3000/auth/login \
+  --header 'Content-Type: application/json' \
+  --data '{"email": "user@example.com", "password": "secret123"}'
+```
+
+## Authentication
+
+Protected endpoints require a JSON Web Token (JWT) in the `Authorization` header using the `Bearer` scheme.
+
+```
+Authorization: Bearer <your_access_token>
+```
+
+You obtain a token by calling `POST /auth/login`. The token expires after **1 hour**. See the [Authentication guide](/api/authentication) for the full login and token refresh flow.
+
+<Warning>
+Requests to protected endpoints without a valid token return `401 Unauthorized`.
+</Warning>
+
+## Response format
+
+All responses are JSON objects. Successful responses return the relevant data directly. Error responses include a message field describing what went wrong.
+
+```json
+{
+  "message": "Email already in use"
+}
+```
+
+## CORS
+
+The API accepts requests from any origin (`*`). No additional CORS configuration is needed during local development.
+
+## Request body size limit
+
+The API accepts JSON request bodies up to **100 MB**. This accommodates large payloads such as book uploads.
+
+## Resource groups
+
+<CardGroup cols={2}>
+  <Card title="Authentication" icon="key" href="/api/authentication">
+    Register accounts, log in, verify email addresses, and manage passwords.
+  </Card>
+  <Card title="Books" icon="books" href="/api/books">
+    Upload, search, retrieve, and manage books in your library.
+  </Card>
+  <Card title="Users" icon="user" href="/api/users">
+    Retrieve and update user profiles.
+  </Card>
+  <Card title="Chat" icon="comments" href="/api/chat">
+    Send and receive messages in per-book chat rooms.
+  </Card>
+  <Card title="Speech" icon="microphone" href="/api/speech">
+    Convert text to speech and transcribe voice input.
+  </Card>
+</CardGroup>

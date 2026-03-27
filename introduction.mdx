@@ -1,0 +1,80 @@
+---
+title: "Introduction"
+description: "ReadRealm is an intelligent, collaborative digital library platform combining real-time chat, AI-powered insights, and cross-platform reading."
+keywords: ["readrealm", "digital library", "ai reading", "ebook platform", "nestjs", "flutter"]
+---
+
+ReadRealm transforms how people discover, read, and discuss books. Whether you're on Android, iOS, or the web — your library, conversations, and reading progress sync instantly. Powered by advanced AI and built on cloud infrastructure, ReadRealm lets readers go beyond the page.
+
+## Why ReadRealm?
+
+| Problem | ReadRealm solution |
+|---------|-------------------|
+| Scattered reading across devices | Android & iOS client apps plus a Flutter admin dashboard — your library everywhere |
+| Passive reading experience | AI-powered insights, smart recommendations, and real-time chat |
+| Reading in isolation | Engage with AI assistants and other readers instantly |
+| Text-heavy interfaces | Voice commands and audio narration with Azure Cognitive Services |
+| Sync headaches | Automatic cross-platform sync in milliseconds |
+
+## The four apps
+
+<CardGroup cols={2}>
+  <Card title="Android client" icon="android" href="/setup/android">
+    Native reading app built with Kotlin and Jetpack Compose. Targets Android SDK 24+ and delivers a full e-reader experience for end users.
+  </Card>
+  <Card title="iOS client" icon="apple" href="/setup/ios">
+    Native reading app built with Swift. Requires Xcode 15+ on macOS and mirrors the full feature set of the Android client.
+  </Card>
+  <Card title="Flutter admin dashboard" icon="chart-bar" href="/setup/dashboard">
+    Cross-platform management interface built with Flutter 3.20+. Runs on web, Windows, and macOS for library administration and analytics.
+  </Card>
+  <Card title="NestJS backend API" icon="server" href="/setup/environment">
+    The single source of truth for all clients. Built on NestJS 10 with TypeScript, MongoDB, Socket.IO, and integrations for Google AI, HuggingFace, and Azure Cognitive Services.
+  </Card>
+</CardGroup>
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Intelligent library management" icon="books" href="/features/library">
+    Organize thousands of books with AI-powered categorization, smart search, and personalized recommendations based on reading habits.
+  </Card>
+  <Card title="Real-time collaborative chat" icon="comments" href="/features/real-time-chat">
+    Discuss books with AI assistants and other readers instantly. Socket.IO powers millisecond-latency conversations that sync across all devices.
+  </Card>
+  <Card title="AI-powered insights" icon="brain" href="/features/ai-insights">
+    Auto-generated summaries, key point extraction, Q&A generation, and smart recommendations via Google Generative AI and HuggingFace.
+  </Card>
+  <Card title="Voice integration" icon="microphone" href="/features/voice">
+    Speech-to-text for hands-free interaction and AI-powered text-to-speech using Azure Cognitive Services. Real-time audio processing with FFmpeg.
+  </Card>
+  <Card title="Full EPUB support" icon="book-open" href="/features/epub-reading">
+    Professional e-book rendering with rich formatting, embedded fonts, images, and styling. No compromises on reading quality.
+  </Card>
+  <Card title="Enterprise-grade security" icon="lock" href="/setup/environment">
+    JWT-based authentication, email verification, secure password hashing, and API key management for all AI service integrations.
+  </Card>
+</CardGroup>
+
+## Tech stack at a glance
+
+| Layer | Technology | Purpose |
+|-------|------------|---------|
+| **Android** | Kotlin + Jetpack Compose | Native mobile reading app for end users |
+| **iOS** | Swift | Native mobile reading app for end users |
+| **Admin dashboard** | Flutter (Web / Desktop / macOS) | Library management and analytics |
+| **Backend API** | NestJS 10 + TypeScript | Serves all clients, manages data and AI |
+| **Database** | MongoDB with Mongoose ORM | Scalable data persistence |
+| **Real-time** | Socket.IO | Instant chat and collaboration |
+| **AI services** | Google AI, HuggingFace, Azure Cognitive | Insights, recommendations, and voice |
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get ReadRealm running locally in under 30 seconds.
+  </Card>
+  <Card title="System architecture" icon="sitemap" href="/architecture">
+    Understand how all four apps connect and communicate.
+  </Card>
+</CardGroup>

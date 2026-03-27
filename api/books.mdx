@@ -1,0 +1,536 @@
+---
+title: 'Books'
+description: 'Create, retrieve, update, delete, search, and review books. Includes genre streaming, bookmark management, and AI-generated summaries.'
+keywords: ['books', 'library', 'search', 'genre', 'bookmarks', 'reviews', 'summary']
+---
+
+The Books API is the core of ReadRealm. It exposes endpoints for managing the book catalog, fetching details from OpenLibrary, streaming books by genre via Server-Sent Events, toggling bookmarks, and submitting reviews with AI-powered sentiment analysis.
+
+## Endpoint summary
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/book` | List all books in the local database |
+| `POST` | `/book` | Create a book record |
+| `GET` | `/book/search` | Search books via OpenLibrary |
+| `GET` | `/book/details/:id` | Get enriched book details (OpenLibrary + AI summary) |
+| `GET` | `/book/summary/:title` | Get an AI-generated 5-line summary |
+| `GET` | `/book/genre/:genre` | Stream books by genre (SSE) |
+| `GET` | `/book/:id` | Get a book by numeric ID |
+| `PATCH` | `/book/:id` | Partially update a book |
+| `DELETE` | `/book/:id` | Delete a book |
+| `PUT` | `/book/bookmark` | Toggle a bookmark for a user |
+| `GET` | `/book/bookmarks/:userId` | List all bookmarked books for a user |
+| `POST` | `/book/ebook` | Generate TTS audio from book text |
+| `GET` | `/book/tts/stream/:title` | Stream TTS audio for a book by title |
+| `POST` | `/book/reviews/:id` | Submit a review for a book |
+| `GET` | `/book/reviews/:id` | Get all reviews for a book |
+| `GET` | `/book/user-reviews/:userId` | Get all reviews written by a user |
+
+---
+
+## GET /book
+
+Returns all book records stored in the local MongoDB database.
+
+```bash
+curl http://localhost:3000/book
+```
+
+### Response
+
+<ResponseField name="[]" type="Book[]">
+  Array of book objects.
+
+  <Expandable title="Book properties">
+    <ResponseField name="id" type="number">Numeric book ID (from OpenLibrary).</ResponseField>
+    <ResponseField name="author" type="string">Primary author name.</ResponseField>
+    <ResponseField name="title" type="string">Book title.</ResponseField>
+    <ResponseField name="publicationYear" type="number">Year of first publication.</ResponseField>
+    <ResponseField name="numOfPages" type="number">Median page count.</ResponseField>
+    <ResponseField name="coverImage" type="string">URL to the cover image.</ResponseField>
+    <ResponseField name="genre" type="string">Primary genre or subject.</ResponseField>
+    <ResponseField name="link" type="string">EPUB download link, if available.</ResponseField>
+    <ResponseField name="textData" type="string">Raw plain-text content of the book.</ResponseField>
+    <ResponseField name="bookmarks" type="Bookmark[]">List of bookmarks on this book.</ResponseField>
+    <ResponseField name="reviews" type="Review[]" >Populated review objects.</ResponseField>
+    <ResponseField name="averageRating" type="number">Mean rating (1–5) across all reviews.</ResponseField>
+    <ResponseField name="totalReviews" type="number">Total number of reviews.</ResponseField>
+    <ResponseField name="description" type="string">AI-generated or publisher description.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+## POST /book
+
+Persists a new book record to the database. All fields from `CreateBookDto` are accepted.
+
+### Request body
+
+<ParamField body="id" type="number" required>
+  Numeric book ID. Must be unique.
+</ParamField>
+
+<ParamField body="author" type="string" required>
+  Primary author name.
+</ParamField>
+
+<ParamField body="title" type="string" required>
+  Book title.
+</ParamField>
+
+<ParamField body="publicationDate" type="number" required>
+  Year of publication.
+</ParamField>
+
+<ParamField body="numOfPages" type="number" required>
+  Page count.
+</ParamField>
+
+<ParamField body="coverImage" type="string" required>
+  URL to the cover image.
+</ParamField>
+
+<ParamField body="genre" type="string" required>
+  Primary genre or subject.
+</ParamField>
+
+<ParamField body="textData" type="string">
+  Raw plain-text content. Optional; used for TTS generation.
+</ParamField>
+
+<ParamField body="bookmarks" type="Bookmark[]">
+  Initial bookmark list. Optional.
+</ParamField>
+
+```bash
+curl -X POST http://localhost:3000/book \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "id": 28520,
+    "author": "Lewis Carroll",
+    "title": "Alice in Wonderland",
+    "publicationDate": 1865,
+    "numOfPages": 96,
+    "coverImage": "https://covers.openlibrary.org/b/id/8739161-M.jpg",
+    "genre": "Fantasy"
+  }'
+```
+
+### Response
+
+Returns the persisted `Book` document.
+
+---
+
+## GET /book/search
+
+Searches for books using the OpenLibrary search API. Returns up to 12 results.
+
+### Query parameters
+
+<ParamField query="q" type="string" required>
+  Search query (title, author, ISBN, etc.).
+</ParamField>
+
+```bash
+curl 'http://localhost:3000/book/search?q=alice+in+wonderland'
+```
+
+### Response
+
+Array of lightweight book objects sourced from OpenLibrary:
+
+<ResponseField name="title" type="string">Book title.</ResponseField>
+<ResponseField name="author" type="string">Primary author name.</ResponseField>
+<ResponseField name="publicationDate" type="number">Year of first publication.</ResponseField>
+<ResponseField name="numOfPages" type="number">Median page count.</ResponseField>
+<ResponseField name="coverImage" type="string">Cover image URL.</ResponseField>
+
+---
+
+## GET /book/details/:id
+
+Fetches enriched book details. Checks the local database first; if not found, pulls data from the OpenLibrary Works API, generates an AI summary via Gemini, and upserts the result.
+
+### Path parameters
+
+<ParamField path="id" type="number" required>
+  OpenLibrary numeric work ID (e.g. `28520` for `OL28520W`).
+</ParamField>
+
+```bash
+curl http://localhost:3000/book/details/28520
+```
+
+### Response
+
+Full `Book` document including `description`, `link` (EPUB), and populated `reviews`.
+
+---
+
+## GET /book/summary/:title
+
+Fetches the book text from Gutendex, then uses the Google Gemini API to produce a concise 5-line summary.
+
+<Warning>
+  This endpoint makes external calls to Gutendex and Gemini. Latency can exceed several seconds for long books. Requires `GEMINI_API_KEY` to be configured on the server.
+</Warning>
+
+### Path parameters
+
+<ParamField path="title" type="string" required>
+  URL-encoded book title (e.g. `alice%20in%20wonderland`).
+</ParamField>
+
+```bash
+curl 'http://localhost:3000/book/summary/alice%20in%20wonderland'
+```
+
+### Response
+
+A plain-text string containing the AI-generated 5-line summary.
+
+---
+
+## GET /book/genre/:genre
+
+Streams books belonging to a genre via **Server-Sent Events (SSE)**. Results are sourced from OpenLibrary subjects and cached for 15 minutes. The response is paginated with `offset` and `limit`.
+
+<Note>
+  Set an `Accept: text/event-stream` header or use the `EventSource` API in the browser. The connection closes automatically after all books in the page have been emitted.
+</Note>
+
+### Path parameters
+
+<ParamField path="genre" type="string" required>
+  Genre/subject slug (e.g. `fantasy`, `science_fiction`, `history`). Use `all` to return an empty stream.
+</ParamField>
+
+### Query parameters
+
+<ParamField query="offset" type="number" default="0">
+  Number of books to skip.
+</ParamField>
+
+<ParamField query="limit" type="number" default="10">
+  Number of books to return. Capped at `50`.
+</ParamField>
+
+```bash
+curl -H 'Accept: text/event-stream' \
+  'http://localhost:3000/book/genre/fantasy?offset=0&limit=10'
+```
+
+### Response
+
+Each SSE event contains a JSON-serialised book object:
+
+```
+data: {"id":28520,"title":"...","author":"...","total":1200,"offset":0,"limit":10, ...}
+
+data: {"id":12345, ...}
+```
+
+The `total`, `offset`, and `limit` fields are included in every event so clients can implement pagination.
+
+---
+
+## GET /book/:id
+
+Retrieves a single book from the local database by numeric ID.
+
+### Path parameters
+
+<ParamField path="id" type="number" required>
+  Numeric book ID.
+</ParamField>
+
+```bash
+curl http://localhost:3000/book/28520
+```
+
+### Response
+
+A single `Book` document. Returns `404` if not found.
+
+---
+
+## PATCH /book/:id
+
+Partially updates a book. Any subset of `CreateBookDto` fields may be supplied.
+
+### Path parameters
+
+<ParamField path="id" type="number" required>
+  Numeric book ID.
+</ParamField>
+
+### Request body
+
+All fields are optional (partial update):
+
+<ParamField body="author" type="string">Updated author name.</ParamField>
+<ParamField body="title" type="string">Updated title.</ParamField>
+<ParamField body="publicationDate" type="number">Updated publication year.</ParamField>
+<ParamField body="numOfPages" type="number">Updated page count.</ParamField>
+<ParamField body="coverImage" type="string">Updated cover image URL.</ParamField>
+<ParamField body="genre" type="string">Updated genre.</ParamField>
+<ParamField body="textData" type="string">Updated plain-text content.</ParamField>
+
+```bash
+curl -X PATCH http://localhost:3000/book/28520 \
+  -H 'Content-Type: application/json' \
+  -d '{"genre": "Classic Fiction"}'
+```
+
+### Response
+
+The updated `Book` document. Returns `404` if not found.
+
+---
+
+## DELETE /book/:id
+
+Permanently removes a book from the database.
+
+<Warning>
+  This operation is irreversible. Associated reviews and bookmarks stored on the book document will be deleted.
+</Warning>
+
+### Path parameters
+
+<ParamField path="id" type="number" required>
+  Numeric book ID.
+</ParamField>
+
+```bash
+curl -X DELETE http://localhost:3000/book/28520
+```
+
+### Response
+
+```json
+{ "deleted": true }
+```
+
+---
+
+## PUT /book/bookmark
+
+Toggles a bookmark for a user on a given book. If the book does not yet exist in the local database, it is created automatically. If the user already has a bookmark, it is removed; otherwise it is added.
+
+### Request body
+
+<ParamField body="userId" type="string" required>
+  The ID of the user toggling the bookmark.
+</ParamField>
+
+<ParamField body="book" type="object" required>
+  A `CreateBookDto` object representing the book to bookmark.
+
+  <Expandable title="book fields">
+    <ParamField body="book.id" type="number" required>Numeric book ID.</ParamField>
+    <ParamField body="book.author" type="string" required>Author name.</ParamField>
+    <ParamField body="book.title" type="string" required>Book title.</ParamField>
+    <ParamField body="book.publicationDate" type="number" required>Publication year.</ParamField>
+    <ParamField body="book.numOfPages" type="number" required>Page count.</ParamField>
+    <ParamField body="book.coverImage" type="string" required>Cover image URL.</ParamField>
+    <ParamField body="book.genre" type="string" required>Genre.</ParamField>
+  </Expandable>
+</ParamField>
+
+```bash
+curl -X PUT http://localhost:3000/book/bookmark \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "userId": "user_abc123",
+    "book": {
+      "id": 28520,
+      "author": "Lewis Carroll",
+      "title": "Alice in Wonderland",
+      "publicationDate": 1865,
+      "numOfPages": 96,
+      "coverImage": "https://covers.openlibrary.org/b/id/8739161-M.jpg",
+      "genre": "Fantasy"
+    }
+  }'
+```
+
+### Response
+
+The updated `Book` document with the modified `bookmarks` array.
+
+---
+
+## GET /book/bookmarks/:userId
+
+Returns all books that a given user has bookmarked. Review data is stripped from the response for performance.
+
+### Path parameters
+
+<ParamField path="userId" type="string" required>
+  The user ID to look up bookmarks for.
+</ParamField>
+
+```bash
+curl http://localhost:3000/book/bookmarks/user_abc123
+```
+
+### Response
+
+Array of `Book` documents where the `bookmarks` array contains an entry for the given `userId`. The `reviews` field is returned as an empty array.
+
+---
+
+## POST /book/ebook
+
+Generates TTS (text-to-speech) audio using Azure OpenAI from the `textData` field of the request body. Only the first 4,096 characters of the text are converted.
+
+<Note>
+  See [Speech & Audio](/api/speech) for full TTS documentation including the streaming endpoint.
+</Note>
+
+### Request body
+
+<ParamField body="id" type="number" required>Book ID.</ParamField>
+<ParamField body="author" type="string" required>Author name.</ParamField>
+<ParamField body="title" type="string" required>Book title.</ParamField>
+<ParamField body="publicationDate" type="number" required>Publication year.</ParamField>
+<ParamField body="numOfPages" type="number" required>Page count.</ParamField>
+<ParamField body="coverImage" type="string" required>Cover image URL.</ParamField>
+<ParamField body="genre" type="string" required>Genre.</ParamField>
+<ParamField body="textData" type="string">
+  Plain-text content to convert to speech. If empty, a default `CreateBookDto` is substituted.
+</ParamField>
+
+```bash
+curl -X POST http://localhost:3000/book/ebook \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "id": 28520,
+    "author": "Lewis Carroll",
+    "title": "Alice in Wonderland",
+    "publicationDate": 1865,
+    "numOfPages": 96,
+    "coverImage": "https://covers.openlibrary.org/b/id/8739161-M.jpg",
+    "genre": "Fantasy",
+    "textData": "Alice was beginning to get very tired of sitting by her sister..."
+  }'
+```
+
+### Response
+
+A binary audio stream (`audio/mpeg`). Use a media player or write the response to a `.mp3` file.
+
+---
+
+## GET /book/tts/stream/:title
+
+Fetches the book text from Gutendex by title, then streams the TTS audio as a chunked `audio/mpeg` response.
+
+<Note>
+  See [Speech & Audio](/api/speech) for full documentation of this endpoint.
+</Note>
+
+### Path parameters
+
+<ParamField path="title" type="string" required>
+  URL-encoded book title (e.g. `alice%20in%20wonderland`).
+</ParamField>
+
+```bash
+curl -o book.mp3 \
+  'http://localhost:3000/book/tts/stream/alice%20in%20wonderland'
+```
+
+---
+
+## POST /book/reviews/:id
+
+Submits a review for a book. If the book does not exist in the local database, it is fetched from OpenLibrary and created automatically. The book's `averageRating` and `totalReviews` fields are recalculated after every submission.
+
+### Path parameters
+
+<ParamField path="id" type="number" required>
+  Numeric book ID. Returns `400` if missing or `NaN`.
+</ParamField>
+
+### Request body
+
+<ParamField body="userId" type="string" required>
+  ID of the user submitting the review.
+</ParamField>
+
+<ParamField body="bookId" type="number" required>
+  Must match the `:id` path parameter. Set automatically by the server from the path.
+</ParamField>
+
+<ParamField body="rating" type="number" required>
+  Star rating between `1` and `5` (inclusive).
+</ParamField>
+
+<ParamField body="comment" type="string" required>
+  Review text.
+</ParamField>
+
+```bash
+curl -X POST http://localhost:3000/book/reviews/28520 \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "userId": "user_abc123",
+    "bookId": 28520,
+    "rating": 5,
+    "comment": "A timeless classic that never gets old."
+  }'
+```
+
+### Response
+
+<ResponseField name="userId" type="string">ID of the reviewer.</ResponseField>
+<ResponseField name="bookId" type="number">Book ID the review belongs to.</ResponseField>
+<ResponseField name="rating" type="number">Submitted star rating (1–5).</ResponseField>
+<ResponseField name="comment" type="string">Review text.</ResponseField>
+<ResponseField name="emotion" type="string">Sentiment label: `positive`, `negative`, or `neutral`. Derived from the comment text.</ResponseField>
+<ResponseField name="createdAt" type="string">ISO 8601 timestamp of when the review was created.</ResponseField>
+
+---
+
+## GET /book/reviews/:id
+
+Returns all reviews for a book, populated from the `reviews` reference on the book document.
+
+### Path parameters
+
+<ParamField path="id" type="number" required>
+  Numeric book ID.
+</ParamField>
+
+```bash
+curl http://localhost:3000/book/reviews/28520
+```
+
+### Response
+
+Array of `Review` objects (see fields above). Returns an empty array `[]` if the book has no reviews or does not exist.
+
+---
+
+## GET /book/user-reviews/:userId
+
+Returns all reviews written by a specific user, sorted by `createdAt` descending. The `emotion` field is computed on retrieval using sentiment analysis.
+
+### Path parameters
+
+<ParamField path="userId" type="string" required>
+  User ID. Returns `400` if empty.
+</ParamField>
+
+```bash
+curl http://localhost:3000/book/user-reviews/user_abc123
+```
+
+### Response
+
+Array of `Review` objects with the `bookId` field populated. Throws `404` if no reviews are found for the user.

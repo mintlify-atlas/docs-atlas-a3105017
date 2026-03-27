@@ -1,0 +1,146 @@
+---
+title: "Contributing Guide"
+description: "How to get started contributing to ReadRealm — fork the repo, set up your environment, and open your first pull request."
+keywords: ["contributing", "fork", "pull request", "commit", "open source"]
+---
+
+ReadRealm welcomes contributions from developers of all skill levels. This guide walks you through everything you need to go from zero to an open pull request.
+
+<Note>
+  Before contributing, please read the [Code of Conduct](https://github.com/aliammari1/readrealm/blob/main/CODE_OF_CONDUCT.md). We are committed to providing a welcoming and inspiring community.
+</Note>
+
+## Contribution flow
+
+<Steps>
+  <Step title="Fork and clone the repository">
+    Fork the repository on GitHub, then clone your fork locally and add the upstream remote:
+
+    ```bash
+    git clone https://github.com/YOUR_USERNAME/readrealm.git
+    cd readrealm
+
+    # Add upstream remote to stay in sync with the original repo
+    git remote add upstream https://github.com/aliammari1/readrealm.git
+    ```
+  </Step>
+
+  <Step title="Create a feature branch">
+    Always branch off the latest `main`. Pull upstream changes before creating a new branch:
+
+    ```bash
+    git checkout main
+    git pull upstream main
+
+    git checkout -b feature/your-feature-name
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    Run the first-time setup task to install all dependencies across the monorepo:
+
+    ```bash
+    task setup
+    ```
+
+    Or install each app manually:
+
+    ```bash
+    # Backend
+    cd apps/api && npm ci && cd ../...
+
+    # Admin dashboard
+    cd apps/dashboard && flutter pub get && cd ../...
+    ```
+  </Step>
+
+  <Step title="Make your changes">
+    Write your code, following the [code style guidelines](/contributing/development-workflow#code-style-guidelines) for the platform you are working on. Run linters and formatters before committing:
+
+    ```bash
+    task lint
+    task format
+    ```
+  </Step>
+
+  <Step title="Commit your changes">
+    Use the commit message format described below. Keep each commit focused on a single logical change.
+  </Step>
+
+  <Step title="Push and open a pull request">
+    Push your feature branch to your fork and open a PR on GitHub:
+
+    ```bash
+    git push origin feature/your-feature-name
+    ```
+
+    In your PR, include a clear title, a description of what changed, a reference to any related issue, and screenshots for UI changes.
+  </Step>
+</Steps>
+
+## Commit message format
+
+Use the following format for all commit messages:
+
+```text
+[TYPE] Short description (max 50 chars)
+
+Longer explanation if needed. Reference issues with:
+- Fixes #123
+- Related to #456
+```
+
+The `TYPE` prefix identifies the nature of the change:
+
+| Type | When to use |
+| --- | --- |
+| `feat:` | New feature |
+| `fix:` | Bug fix |
+| `docs:` | Documentation changes |
+| `style:` | Code style — formatting, missing semicolons, etc. |
+| `refactor:` | Code refactoring without behavior change |
+| `perf:` | Performance improvement |
+| `test:` | Adding or updating tests |
+| `chore:` | Build system, dependencies, tooling |
+
+**Example:**
+
+```text
+feat: Add batch book import from CSV
+
+- Parse CSV file and validate data
+- Show import progress dialog
+- Notify user on completion
+- Fixes #89
+```
+
+## PR checklist
+
+Before opening your pull request, verify each of the following:
+
+- [ ] Branch was created from the latest `main`
+- [ ] Changes have been tested locally
+- [ ] Tests have been added or updated
+- [ ] Linting passes (`task lint` or equivalent)
+- [ ] Code has been formatted (`task format` or equivalent)
+- [ ] Commit messages follow the format above
+- [ ] PR description clearly explains the changes
+- [ ] No breaking changes, or breaking changes are documented
+
+<Tip>
+  Check open issues and pull requests before starting significant work. Opening an issue first to discuss your approach can save you time.
+</Tip>
+
+## Before you start
+
+1. **Check existing issues and PRs** — Avoid duplicating work that is already in progress.
+2. **Open an issue first** for significant changes — Discuss your approach before investing time.
+3. **Test locally** — Ensure your code works before submitting.
+4. **Follow the code style** — Run linters and formatters for your platform.
+
+## Need help?
+
+- **Questions?** Open a [Discussion](https://github.com/aliammari1/readrealm/discussions)
+- **Found a bug?** Open an [Issue](https://github.com/aliammari1/readrealm/issues)
+- **Day-to-day development tasks?** See the [Development Workflow](/contributing/development-workflow)
+- **Testing your changes?** See the [Testing guide](/contributing/testing)
